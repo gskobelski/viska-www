@@ -77,6 +77,10 @@
   .hero h1 { font-size: clamp(38px, 5.2vw, 72px); text-wrap: balance; line-height: 1.02; margin: var(--s3) 0 var(--s4); }
   .hero p.lead { font-size: 20px; color: var(--muted); max-width: 520px; }
   .hero .ctas { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s5); }
+  .speed { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s5); margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--line); }
+  .speed b { display: block; white-space: nowrap; font: 400 40px/1 var(--serif); font-variant-numeric: tabular-nums; }
+  .speed span { display: block; margin-top: var(--s1); font-size: 14px; color: var(--muted); max-width: 150px; }
+  @media (max-width: 480px) { .speed { grid-template-columns: repeat(3, 1fr); gap: var(--s3); } .speed b { font-size: 32px; } .speed span { font-size: 13px; } }
   .hero .note-small { margin-top: var(--s3); font-size: 14px; color: var(--muted); }
   .hero h1 em { white-space: nowrap; }
   @media (max-width: 900px) {
@@ -241,7 +245,7 @@
       <a href="#prywatnosc">Prywatność</a>
       <a href="#koszty">Koszty</a>
       <a href="#faq">Pytania</a>
-      <a class="btn btn-primary" href="#dolacz">Dołącz do testów</a>
+      <a class="btn btn-primary" href="https://testflight.apple.com/join/AsJZEwne">Dołącz do testów</a>
     </div>
   </div>
 </nav>
@@ -251,10 +255,15 @@
     <div>
       <div class="kicker">Notatnik głosowy na iPhone'a</div>
       <h1 class="serif">Mów.<br><em>Notatkę zrobimy my.</em></h1>
-      <p class="lead">Przytrzymaj przycisk i nagraj rozmowę albo myśl. Po minucie masz notatkę z najważniejszymi punktami, decyzjami i zadaniami — gotową do wysłania mailem albo do Notatek.</p>
+      <p class="lead">Przytrzymaj przycisk czynności albo stuknij dwa razy w tył telefonu. Nagrywanie rusza w sekundę — bez odblokowywania i szukania apki. Minutę po zakończeniu masz notatkę z decyzjami i zadaniami.</p>
       <div class="ctas">
-        <a class="btn btn-primary" href="#dolacz">Dołącz do testów</a>
+        <a class="btn btn-primary" href="https://testflight.apple.com/join/AsJZEwne">Dołącz do testów</a>
         <a class="btn btn-secondary" href="#jak">Zobacz, jak to działa</a>
+      </div>
+      <div class="speed">
+        <div><b>1 s</b><span>od przycisku do nagrywania</span></div>
+        <div><b>0</b><span>stuknięć w ekran</span></div>
+        <div><b>~1 min</b><span>do gotowej notatki</span></div>
       </div>
       <p class="note-small">iPhone z iOS 18 lub nowszym · po polsku · bez konta</p>
     </div>
@@ -309,8 +318,8 @@
       <p>Nie musisz otwierać apki ani pamiętać, żeby coś zanotować. Nagrywasz, odkładasz telefon, wracasz do gotowej notatki.</p>
     </div>
     <div class="grid3">
-      <div class="card"><div class="num">1</div><h3>Nagraj</h3><p>Przytrzymaj Action Button, stuknij w Centrum sterowania albo w apce. Działa też przy zablokowanym ekranie.</p></div>
-      <div class="card"><div class="num">2</div><h3>Odłóż telefon</h3><p>Viska spisuje rozmowę, rozpoznaje, kto mówi, i układa notatkę. Godzina nagrania to ok. 2 minuty czekania.</p></div>
+      <div class="card"><div class="num">1</div><h3>Wciśnij i mów</h3><p>Przycisk czynności albo dwa stuknięcia w tył — po sekundzie już nagrywa. Telefon może zostać zablokowany w kieszeni.</p></div>
+      <div class="card"><div class="num">2</div><h3>Odłóż telefon</h3><p>Viska spisuje rozmowę, rozpoznaje, kto mówi, i układa notatkę. Krótka notatka jest gotowa po ok. minucie, godzinne spotkanie po ok. 2.</p></div>
       <div class="card"><div class="num">3</div><h3>Wyślij dalej</h3><p>Dostajesz powiadomienie. Jednym stuknięciem wysyłasz notatkę mailem, do Notatek, WhatsAppa albo gdzie chcesz.</p></div>
     </div>
   </div>
@@ -423,8 +432,8 @@
   <div class="wrap">
     <div class="cta">
       <h2 class="serif">Zacznij mówić.<br><em>Resztę zapiszemy.</em></h2>
-      <p>Viska jest w zamkniętych testach na TestFlight. Dołącz i powiedz nam, czego brakuje.</p>
-      <a class="btn btn-primary" href="#dolacz" id="joinLink">Dołącz do testów</a>
+      <p>Viska jest w testach na TestFlight. Otwórz link na iPhonie, zainstaluj i powiedz nam, czego brakuje.</p>
+      <a class="btn btn-primary" href="https://testflight.apple.com/join/AsJZEwne" id="joinLink">Dołącz do testów</a>
     </div>
   </div>
 </section>
