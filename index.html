@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viska — mów, notatkę zrobimy my</title>
+<meta name="description" content="Notatnik głosowy na iPhone'a. Przytrzymaj przycisk, nagraj rozmowę albo myśl — po minucie masz notatkę z punktami, decyzjami i zadaniami.">
+<meta name="theme-color" content="#F6F2EA">
+<meta property="og:title" content="Viska — mów, notatkę zrobimy my">
+<meta property="og:description" content="Notatnik głosowy na iPhone'a. Nagranie → notatka z punktami, decyzjami i zadaniami.">
+<meta property="og:image" content="https://viska.veltro.ai/icon.png">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  /* Tokeny 1:1 z apki (Assets.xcassets). */
+  :root {
+    --paper: #F6F2EA;
+    --surface: #FFFFFF;
+    --ink: #19181D;
+    --muted: #5E5B66;
+    --line: #E7E1D6;
+    --accent: #4F46E5;
+    --accent-soft: #E7E5FB;
+    --success: #1F8A4C;
+    --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+    --sans: system-ui, -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --r-card: 20px;
+    --r-hero: 28px;
+    --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px; --s7: 64px; --s8: 96px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #141316; --surface: #1F1E23; --ink: #F3F1EC; --muted: #A9A6B0;
+      --line: #34323A; --accent: #6962F2; --accent-soft: #2B2852; --success: #4CC37E;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--s4); }
+  .serif { font-family: var(--serif); font-weight: 400; letter-spacing: -0.01em; }
+  em { font-style: italic; }
+  .kicker { font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .muted { color: var(--muted); }
+
+  /* Przyciski */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+    min-height: 56px; padding: 0 var(--s4); border-radius: 999px; font-weight: 600; font-size: 17px;
+    text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+  .btn svg { width: 20px; height: 20px; }
+
+  /* Nawigacja */
+  nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid transparent; }
+  nav.scrolled { border-bottom-color: var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .brand { display: flex; align-items: center; gap: var(--s2); text-decoration: none; }
+  .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  .brand span { font-family: var(--serif); font-size: 26px; }
+  .nav-links { display: flex; align-items: center; gap: var(--s4); }
+  .nav-links a:not(.btn) { text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 500; }
+  .nav-links a:not(.btn):hover { color: var(--ink); }
+  .nav-links .btn { min-height: 44px; font-size: 15px; padding: 0 var(--s3); }
+  @media (max-width: 800px) { .nav-links a:not(.btn) { display: none; } }
+
+  /* Hero */
+  .hero { padding: var(--s7) 0 var(--s8); }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: var(--s6); align-items: center; }
+  .hero h1 { font-size: clamp(38px, 5.2vw, 72px); text-wrap: balance; line-height: 1.02; margin: var(--s3) 0 var(--s4); }
+  .hero p.lead { font-size: 20px; color: var(--muted); max-width: 520px; }
+  .hero .ctas { display: flex; gap: var(--s2); flex-wrap: wrap; margin-top: var(--s5); }
+  .hero .note-small { margin-top: var(--s3); font-size: 14px; color: var(--muted); }
+  .hero h1 em { white-space: nowrap; }
+  @media (max-width: 900px) {
+    .hero { padding: var(--s5) 0 var(--s7); }
+    .hero .wrap { grid-template-columns: 1fr; gap: var(--s6); }
+    .hero .ctas .btn { flex: 1 1 auto; }
+  }
+
+  /* Telefon */
+  .stage { display: flex; justify-content: center; position: relative; }
+  .stage::before {
+    content: ""; position: absolute; inset: 8% 4%; border-radius: 50%;
+    background: radial-gradient(closest-side, var(--accent-soft), transparent); z-index: 0;
+  }
+  .phone {
+    position: relative; z-index: 1; width: 300px; height: 620px; border-radius: 52px; padding: 12px;
+    background: #0E0D10; box-shadow: 0 40px 80px -30px rgba(25,24,29,.45), 0 0 0 1px rgba(0,0,0,.2);
+    transition: transform .8s cubic-bezier(.2,.7,.2,1);
+  }
+  .phone.zoom { transform: scale(1.04) rotate(-1deg); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 42px; overflow: hidden; background: #F6F2EA; color: #19181D; }
+  .island { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 96px; height: 28px; border-radius: 20px; background: #0E0D10; z-index: 5; transition: width .5s ease; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; gap: 6px; }
+  .island .dot { width: 8px; height: 8px; border-radius: 50%; background: #E5484D; opacity: 0; transition: opacity .3s; }
+  .island .t { color: #fff; font: 600 11px var(--sans); opacity: 0; transition: opacity .3s; font-variant-numeric: tabular-nums; }
+  .phone[data-state="rec"] .island, .phone[data-state="locked"] .island { width: 132px; }
+  .phone[data-state="rec"] .island .dot, .phone[data-state="rec"] .island .t { opacity: 1; }
+  .view { position: absolute; inset: 0; padding: 52px 18px 18px; opacity: 0; transform: translateY(8px); transition: opacity .45s ease, transform .45s ease; pointer-events: none; }
+  .phone[data-state="home"] .v-home, .phone[data-state="rec"] .v-rec, .phone[data-state="note"] .v-note { opacity: 1; transform: none; }
+
+  /* Ekran główny */
+  .v-home .t1 { font: 400 26px var(--serif); }
+  .v-home .hi { font-size: 12px; color: #5E5B66; margin-top: 18px; }
+  .v-home .q { font: 400 30px/1.05 var(--serif); margin-top: 4px; }
+  .rec-card { margin-top: 18px; background: #19181D; color: #fff; border-radius: 22px; padding: 14px; display: flex; gap: 12px; align-items: center; position: relative; }
+  .mic { width: 52px; height: 52px; border-radius: 50%; background: #4F46E5; box-shadow: 0 0 0 6px rgba(79,70,229,.3); display: grid; place-items: center; flex: none; }
+  .mic svg { width: 22px; height: 22px; fill: #fff; }
+  .rec-card b { display: block; font-size: 14px; }
+  .rec-card small { font-size: 11px; opacity: .75; line-height: 1.3; display: block; }
+  .mini-card { margin-top: 12px; background: #fff; border: 1px solid #E7E1D6; border-radius: 16px; padding: 12px; }
+  .chip { display: inline-block; font-size: 10px; font-weight: 600; color: #5E5B66; background: #F6F2EA; border-radius: 6px; padding: 2px 6px; }
+  .mini-card b { display: block; font-size: 13px; margin-top: 6px; line-height: 1.3; }
+  .mini-card small { font-size: 11px; color: #5E5B66; }
+  .tap { position: absolute; left: 22px; top: 50%; width: 52px; height: 52px; margin-top: -26px; border-radius: 50%; background: rgba(255,255,255,.55); transform: scale(0); opacity: 0; }
+  .phone.tapping .tap { animation: tap .6s ease-out; }
+  @keyframes tap { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
+
+  /* Nagrywanie */
+  .v-rec { display: flex; flex-direction: column; align-items: center; }
+  .pill { font-size: 12px; font-weight: 600; color: #E5484D; background: #fff; border: 1px solid #E7E1D6; border-radius: 999px; padding: 4px 10px; display: inline-flex; gap: 6px; align-items: center; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: #E5484D; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .timer { font: 400 76px/1 var(--serif); margin-top: 92px; font-variant-numeric: tabular-nums; }
+  .bars { display: flex; gap: 3px; align-items: center; height: 48px; margin-top: 28px; }
+  .bars span { width: 3px; border-radius: 3px; background: #4F46E5; height: 10%; }
+  .phone[data-state="rec"] .bars span { animation: lvl 0.9s ease-in-out infinite alternate; }
+  @keyframes lvl { from { height: 12%; } to { height: var(--h); } }
+  .v-rec .stop { margin-top: auto; width: 100%; height: 46px; border-radius: 999px; background: #4F46E5; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; }
+
+  /* Notatka */
+  .v-note .meta { font-size: 10px; color: #5E5B66; }
+  .v-note .meta b { color: #4F46E5; }
+  .v-note h4 { font: 400 22px/1.15 var(--serif); margin-top: 6px; }
+  .tabs { display: flex; gap: 3px; background: rgba(231,225,214,.6); border-radius: 999px; padding: 3px; margin-top: 12px; }
+  .tabs span { flex: 1; text-align: center; font-size: 10px; padding: 5px 0; border-radius: 999px; color: #19181D; }
+  .tabs .on { background: #fff; font-weight: 600; box-shadow: 0 0 0 1px #E7E1D6; }
+  .tldr { margin-top: 10px; background: #E7E5FB; border-radius: 14px; padding: 10px; font-size: 11px; line-height: 1.4; }
+  .v-note h5 { font-size: 12px; margin-top: 12px; }
+  .todo { display: flex; gap: 6px; font-size: 11px; margin-top: 6px; opacity: 0; transform: translateX(-6px); transition: all .4s ease; }
+  .todo i { width: 11px; height: 11px; border: 1.5px solid #E7E1D6; border-radius: 50%; flex: none; margin-top: 2px; }
+  .todo small { color: #5E5B66; }
+  .phone[data-state="note"] .todo { opacity: 1; transform: none; }
+  .phone[data-state="note"] .todo:nth-of-type(2) { transition-delay: .3s; }
+  .phone[data-state="note"] .todo:nth-of-type(3) { transition-delay: .6s; }
+  .v-note .send { position: absolute; left: 18px; right: 18px; bottom: 18px; height: 42px; border-radius: 999px; background: #4F46E5; color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+
+  /* Sekcje */
+  section { padding: var(--s8) 0; }
+  .sec-head { max-width: 720px; margin-bottom: var(--s6); }
+  .sec-head h2 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; margin-top: var(--s2); }
+  .sec-head p { color: var(--muted); font-size: 19px; margin-top: var(--s3); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
+  @media (max-width: 900px) { .grid3 { grid-template-columns: 1fr; } section { padding: var(--s7) 0; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s4); }
+  .card h3 { font-size: 20px; margin-top: var(--s3); }
+  .card p { color: var(--muted); margin-top: var(--s2); }
+  .num { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; }
+  .icon { width: 44px; height: 44px; border-radius: 14px; background: var(--accent-soft); display: grid; place-items: center; }
+  .icon svg { width: 22px; height: 22px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Długości */
+  .lengths { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
+  @media (max-width: 900px) { .lengths { grid-template-columns: 1fr; } }
+  .len .tag { display: inline-flex; gap: var(--s1); align-items: center; font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); }
+  .len.on .tag { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .len .sample { margin-top: var(--s3); font-size: 15px; color: var(--ink); }
+  .len .sample li { margin: var(--s1) 0 0 18px; color: var(--muted); }
+
+
+  /* Gdzie wysłać */
+  .apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); }
+  @media (max-width: 900px) { .apps { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .apps { gap: var(--s2); } .app { padding: var(--s3); } }
+  .app { display: flex; flex-direction: column; gap: var(--s2); }
+  .app h3 { font-size: 17px; margin-top: var(--s1); }
+  .app p { font-size: 15px; margin-top: 0; }
+  .app .how { align-self: flex-start; margin-top: auto; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); color: var(--muted); }
+  .app .how.built { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .apps-note { margin-top: var(--s4); color: var(--muted); font-size: 15px; }
+
+  /* Prywatność */
+  .privacy { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  @media (max-width: 900px) { .privacy { grid-template-columns: 1fr; } }
+  .proc { display: flex; gap: var(--s3); align-items: center; padding: var(--s3) 0; }
+  .proc + .proc { border-top: 1px solid var(--line); }
+  .proc b { display: block; }
+  @media (max-width: 480px) {
+    .proc { flex-wrap: wrap; row-gap: var(--s1); }
+    .proc .badge { margin-left: calc(44px + var(--s3)); }
+    .phone { transform-origin: top center; zoom: .86; }
+  }
+  .proc .badge { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .facts li { list-style: none; display: flex; gap: var(--s3); padding: var(--s2) 0; }
+  .facts svg { width: 22px; height: 22px; flex: none; stroke: var(--success); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; margin-top: 2px; }
+
+  /* Koszty */
+  .costs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
+  @media (max-width: 900px) { .costs { grid-template-columns: 1fr; } }
+  .cost .big { font: 400 56px/1 var(--serif); margin-top: var(--s2); font-variant-numeric: tabular-nums; }
+  .cost .lbl { font-weight: 600; }
+
+  /* FAQ */
+  details { border-bottom: 1px solid var(--line); padding: var(--s4) 0; }
+  details summary { cursor: pointer; list-style: none; font-size: 19px; font-weight: 600; display: flex; justify-content: space-between; gap: var(--s3); }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 24px; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); margin-top: var(--s2); max-width: 760px; }
+
+  /* CTA */
+  .cta { background: #19181D; color: #fff; border-radius: var(--r-hero); padding: var(--s7) var(--s5); text-align: center; border: 1px solid var(--line); }
+  .cta h2 { font-size: clamp(36px, 5vw, 60px); line-height: 1.05; }
+  .cta p { color: rgba(255,255,255,.72); margin: var(--s3) auto var(--s5); max-width: 520px; font-size: 19px; }
+  .cta .btn-primary { background: #4F46E5; }
+  footer { padding: var(--s6) 0; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="icon.png" alt=""><span>Viska</span></a>
+    <div class="nav-links">
+      <a href="#jak">Jak działa</a>
+      <a href="#gdzie">Integracje</a>
+      <a href="#prywatnosc">Prywatność</a>
+      <a href="#koszty">Koszty</a>
+      <a href="#faq">Pytania</a>
+      <a class="btn btn-primary" href="#dolacz">Dołącz do testów</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="kicker">Notatnik głosowy na iPhone'a</div>
+      <h1 class="serif">Mów.<br><em>Notatkę zrobimy my.</em></h1>
+      <p class="lead">Przytrzymaj przycisk i nagraj rozmowę albo myśl. Po minucie masz notatkę z najważniejszymi punktami, decyzjami i zadaniami — gotową do wysłania mailem albo do Notatek.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#dolacz">Dołącz do testów</a>
+        <a class="btn btn-secondary" href="#jak">Zobacz, jak to działa</a>
+      </div>
+      <p class="note-small">iPhone z iOS 18 lub nowszym · po polsku · bez konta</p>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="phone" id="phone" data-state="home">
+        <div class="screen">
+          <div class="island"><span class="t" id="islandTime">0:00</span><span class="dot"></span></div>
+
+          <div class="view v-home">
+            <div class="t1">Viska</div>
+            <div class="hi">Dzień dobry, Ania</div>
+            <div class="q">Co masz dziś<br><em>do zapisania?</em></div>
+            <div class="rec-card">
+              <div class="mic"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></div>
+              <div><b>Nagraj notatkę</b><small>albo przytrzymaj Action Button</small></div>
+              <span class="tap"></span>
+            </div>
+            <div class="mini-card"><span class="chip">Pomysł</span><b>Menu sezonowe na wiosnę</b><small>wczoraj · 3 min</small></div>
+            <div class="mini-card"><span class="chip">Notatka</span><b>Lista zakupów na weekend</b><small>pon. · 1 min</small></div>
+          </div>
+
+          <div class="view v-rec">
+            <span class="pill"><i></i>Nagrywam</span>
+            <div class="timer" id="timer">0:00</div>
+            <div class="bars" id="bars"></div>
+            <div class="stop">Zakończ i zrób notatkę</div>
+          </div>
+
+          <div class="view v-note">
+            <div class="meta"><b>Spotkanie</b> · dziś 10:42 · 24 min</div>
+            <h4>Grafik na sylwestra, dostawca wina, zmywarka</h4>
+            <div class="tabs"><span>Krótkie</span><span class="on">Normalne</span><span>Szczegółowe</span></div>
+            <div class="tldr"><b>W skrócie:</b> brakuje dwóch osób na sylwestra, wino drożeje o 8%, serwis zmywarki w piątek.</div>
+            <h5>Zadania</h5>
+            <div class="todo"><i></i><div>Zadzwonić do agencji o dwie osoby<br><small>Julita · do 20 gru</small></div></div>
+            <div class="todo"><i></i><div>Porównać trzech dostawców wina<br><small>Ania</small></div></div>
+            <div class="todo"><i></i><div>Umówić serwis zmywarki<br><small>Marek · piątek</small></div></div>
+            <div class="send">Wyślij mailem</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="jak">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Jak to działa</div>
+      <h2 class="serif">Trzy kroki, <em>zero pisania.</em></h2>
+      <p>Nie musisz otwierać apki ani pamiętać, żeby coś zanotować. Nagrywasz, odkładasz telefon, wracasz do gotowej notatki.</p>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="num">1</div><h3>Nagraj</h3><p>Przytrzymaj Action Button, stuknij w Centrum sterowania albo w apce. Działa też przy zablokowanym ekranie.</p></div>
+      <div class="card"><div class="num">2</div><h3>Odłóż telefon</h3><p>Viska spisuje rozmowę, rozpoznaje, kto mówi, i układa notatkę. Godzina nagrania to ok. 2 minuty czekania.</p></div>
+      <div class="card"><div class="num">3</div><h3>Wyślij dalej</h3><p>Dostajesz powiadomienie. Jednym stuknięciem wysyłasz notatkę mailem, do Notatek, WhatsAppa albo gdzie chcesz.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Notatka na miarę</div>
+      <h2 class="serif">Krótko, normalnie <em>albo ze szczegółami.</em></h2>
+      <p>Wybierasz długość przed końcem nagrania — albo dwie naraz. Kolejną wersję dorobisz później z tego samego nagrania.</p>
+    </div>
+    <div class="lengths">
+      <div class="card len"><span class="tag">Krótkie</span><div class="sample">Sedno w jednym zdaniu i wszystkie zadania.<ul><li>3 najważniejsze punkty</li><li>decyzje i zadania</li></ul></div></div>
+      <div class="card len on"><span class="tag">✓ Normalne</span><div class="sample">Pełna notatka bez lania wody.<ul><li>do 7 kluczowych punktów</li><li>decyzje, zadania, otwarte pytania</li></ul></div></div>
+      <div class="card len"><span class="tag">Szczegółowe</span><div class="sample">Przebieg rozmowy temat po temacie.<ul><li>liczby, argumenty, kto co powiedział</li><li>do 15 punktów</li></ul></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="gdzie">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Gdzie wysłać notatkę</div>
+      <h2 class="serif">Notatka idzie tam, <em>gdzie pracujesz.</em></h2>
+      <p>Po spotkaniu jednym stuknięciem wysyłasz notatkę mailem albo przez „Udostępnij” do każdej apki na iPhonie. Tytuł, skrót, decyzje i zadania przechodzą jako czytelny tekst.</p>
+    </div>
+    <div class="apps">
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h3>Mail</h3><p>Gotowy mail z tytułem i treścią. Adresat wpisuje się sam.</p><span class="how built">Wbudowane</span></div>
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></div><h3>Kopiuj</h3><p>Wklejasz gdzie chcesz: CRM, ChatGPT, dokument, zadanie.</p><span class="how built">Wbudowane</span></div>
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg></div><h3>Notatki iPhone’a</h3><p>Notatka ląduje w wybranym folderze, z iCloud na wszystkich urządzeniach.</p><span class="how">Udostępnij</span></div>
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg></div><h3>WhatsApp, iMessage, Messenger</h3><p>Wyślij ustalenia zespołowi albo klientowi od razu po spotkaniu.</p><span class="how">Udostępnij</span></div>
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></div><h3>Slack i Teams</h3><p>Podsumowanie spotkania prosto na kanał projektu.</p><span class="how">Udostępnij</span></div>
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></div><h3>Notion, Google Docs, Word</h3><p>Notatka jako nowa strona albo dokument — z punktami i zadaniami.</p><span class="how">Udostępnij</span></div>
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><h3>Przypomnienia, Todoist, Things</h3><p>Zadania z notatki trafiają na Twoją listę do zrobienia.</p><span class="how">Udostępnij</span></div>
+      <div class="card app"><div class="icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h3>Pliki, iCloud, Dysk Google</h3><p>Archiwum notatek ze spotkań w jednym folderze.</p><span class="how">Udostępnij</span></div>
+    </div>
+    <p class="apps-note">„Udostępnij” działa z każdą apką, która ma go na iPhonie — także z Twoim CRM-em czy systemem zadań.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Skąd nagrywać</div>
+      <h2 class="serif">Zawsze pod ręką, <em>nawet bez patrzenia.</em></h2>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M4 8v3"/></svg></div><h3>Action Button</h3><p>Przytrzymaj boczny przycisk: nagrywanie startuje. Drugi raz — powstaje notatka. iPhone 15 Pro i nowsze.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><circle cx="17.5" cy="17.5" r="3.5"/></svg></div><h3>Centrum sterowania</h3><p>Przycisk Viska obok latarki — także na ekranie blokady. Dobre, gdy Action Button masz na wyciszenie.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6"/><path d="M13 9a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.6-3l-1.2-2.8A1.6 1.6 0 0 1 7 11.5L9 14"/></svg></div><h3>Stuknięcie w tył</h3><p>Dwa stuknięcia palcem w plecy telefonu. Gotowy skrót dodasz jednym przyciskiem z apki.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="prywatnosc">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Twoje dane</div>
+      <h2 class="serif">Wiesz, <em>kto co widzi.</em></h2>
+      <p>Viska nie ma serwera ani konta. Nagranie idzie prosto z Twojego telefonu do dwóch firm — i nigdzie więcej.</p>
+    </div>
+    <div class="privacy">
+      <div class="card">
+        <div class="proc"><div class="icon"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></div><div><b>ElevenLabs</b><span class="muted">zamienia mowę na tekst</span></div><span class="badge">Dostaje audio</span></div>
+        <div class="proc"><div class="icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div><div><b>Anthropic · Claude</b><span class="muted">pisze notatkę z tekstu</span></div><span class="badge">Dostaje tekst</span></div>
+      </div>
+      <div class="card">
+        <ul class="facts">
+          <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Notatki i transkrypty zostają na Twoim iPhonie.</span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Nagranie kasuje się, gdy notatka jest gotowa.</span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Klucze API trzymane w pęku kluczy iOS, nie na żadnym serwerze.</span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>Bez reklam, analityki i śledzenia.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="koszty">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Koszty</div>
+      <h2 class="serif">Płacisz grosze, <em>i tylko za użycie.</em></h2>
+      <p>Viska jest darmowa. Płacisz bezpośrednio ElevenLabs i Anthropic za to, co nagrasz — każda notatka pokazuje swój koszt.</p>
+    </div>
+    <div class="costs">
+      <div class="card cost"><div class="lbl">Notatka głosowa</div><div class="big">$0.03</div><p class="muted">2 minuty nagrania</p></div>
+      <div class="card cost"><div class="lbl">Spotkanie</div><div class="big">$0.25</div><p class="muted">godzina rozmowy</p></div>
+      <div class="card cost"><div class="lbl">Codzienne użycie</div><div class="big">$3</div><p class="muted">ok. 5 notatek dziennie przez miesiąc</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="kicker">Pytania</div>
+      <h2 class="serif">Zanim zapytasz.</h2>
+    </div>
+    <details><summary>Czy potrzebuję kluczy API?</summary><p>W wersji testowej tak: klucz ElevenLabs i klucz Anthropic. Apka prowadzi krok po kroku, gdzie je wziąć i jak ustawić limit wydatków. Zajmuje to ok. 5 minut.</p></details>
+    <details><summary>Na jakim iPhonie działa?</summary><p>Na każdym z iOS 18 lub nowszym. Action Button jest w iPhone 15 Pro i nowszych — na pozostałych nagrywasz z Centrum sterowania albo stuknięciem w tył.</p></details>
+    <details><summary>Czy nagrywa przy zablokowanym ekranie?</summary><p>Tak. Nagranie widać na ekranie blokady i w Dynamic Island, stamtąd też je zatrzymasz.</p></details>
+    <details><summary>W jakim języku są notatki?</summary><p>Domyślnie po polsku. Możesz ustawić „jak w nagraniu” — wtedy notatka będzie w języku rozmowy.</p></details>
+    <details><summary>Co, jeśli coś się nie uda?</summary><p>Nagranie zostaje w telefonie, dopóki notatka się nie zrobi. Wystarczy stuknąć „Spróbuj ponownie”.</p></details>
+  </div>
+</section>
+
+<section id="dolacz">
+  <div class="wrap">
+    <div class="cta">
+      <h2 class="serif">Zacznij mówić.<br><em>Resztę zapiszemy.</em></h2>
+      <p>Viska jest w zamkniętych testach na TestFlight. Dołącz i powiedz nam, czego brakuje.</p>
+      <a class="btn btn-primary" href="#dolacz" id="joinLink">Dołącz do testów</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Viska · projekt Veltro</span>
+    <a href="https://gskobelski.github.io/viska-privacy/">Polityka prywatności</a>
+  </div>
+</footer>
+
+<script>
+  // Pasek nawigacji: linia po przewinięciu.
+  const nav = document.getElementById('nav');
+  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+
+  // Animacja telefonu: ekran główny → stuknięcie → nagrywanie → gotowa notatka.
+  const phone = document.getElementById('phone');
+  const timer = document.getElementById('timer');
+  const islandTime = document.getElementById('islandTime');
+  const bars = document.getElementById('bars');
+  for (let i = 0; i < 24; i++) {
+    const s = document.createElement('span');
+    const d = Math.abs(i - 11.5) / 12;
+    s.style.setProperty('--h', (30 + Math.random() * 70) * (1 - d * 0.6) + '%');
+    s.style.animationDelay = (Math.random() * -0.9) + 's';
+    bars.appendChild(s);
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function loop() {
+    if (reduce) { phone.dataset.state = 'note'; return; }
+    while (true) {
+      phone.dataset.state = 'home'; phone.classList.remove('zoom');
+      await wait(1800);
+      phone.classList.add('tapping'); await wait(450); phone.classList.remove('tapping');
+      phone.dataset.state = 'rec'; phone.classList.add('zoom');
+      for (let s = 0; s <= 4; s++) {
+        const t = '0:0' + s; timer.textContent = t; islandTime.textContent = t;
+        await wait(900);
+      }
+      phone.classList.remove('zoom');
+      phone.dataset.state = 'note';
+      await wait(5200);
+    }
+  }
+  loop();
+</script>
+</body>
+</html>
